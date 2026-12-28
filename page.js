@@ -2,12 +2,14 @@
   // only when the site has a name in the counter (build.py COUNT): the page was opened, the book was opened, and one word for where the visit comes from. No identifier.
   // Our own browsers open ?nosotros=1 once and stop counting on all of cesio.es
   const U = new URLSearchParams(location.search), OURS = (() => { try { const q = U.get('nosotros'), k = 'adivina:nosotros'; if (q !== null) { localStorage.setItem(k, q === '0' ? '0' : '1'); } return localStorage.getItem(k) === '1'; } catch (e) { return false; } })();
+  // the emails to newspapers of January 2027 carry ?from=<lake>: the place in this list says which one worked
+  const PAPERS = ['detroit', 'lanier', 'mead', 'ozarks', 'norris', 'celilo', 'powell'];
   const src = (() => {
     if (U.has('from')) { return 'press'; } const w = U.get('de'); if (['wa', 'fb', 'tt', 'ig', 'yt', 'g', 'press', 'link'].includes(w)) { return w; }
     let h = ''; try { h = new URL(document.referrer).hostname; } catch (e) { return 'direct'; }
     return (Object.entries({ fb: /(^|\.)(facebook\.com|fb\.me)$/, wa: /(^|\.)(whatsapp\.com|wa\.me)$/, tt: /(^|\.)tiktok\.com$/, ig: /(^|\.)instagram\.com$/, yt: /(^|\.)(youtube\.com|youtu\.be)$/, g: /(^|\.)google\.[a-z.]+$/ }).find(e => e[1].test(h)) || ['link'])[0];
   })();
-  const tell = ev => { const city = document.body.dataset.count; if (city && !OURS && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: -1, src })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
+  const tell = ev => { const city = document.body.dataset.count; if (city && !OURS && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: PAPERS.indexOf(U.get('from')) + 1 || -1, src })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
   const $ = i => document.getElementById(i), M = $('map'), solo = /[?&]mapa\b/.test(location.search);
   if (solo) {
     document.documentElement.classList.add('solo');
@@ -39,7 +41,7 @@
     vw = V.clientWidth; vh = V.clientHeight; cy -= vh * .07 / scale(); draw(); const spot = (C.f[0] * W - cx) * scale() / vw + .5, goal = Math.max(.2, Math.min(Math.max(start(), ($('now').offsetWidth + 44) / vw), spot - .05));
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) { x = goal; draw(); } else {
       x = 0; draw(); let t0 = 0; const step = t => { t0 = t0 || t; const k = Math.min(1, (t - t0) / 1100); if (touched) { return; } x = goal * (1 - Math.pow(1 - k, 3)); draw(); if (k < 1) { requestAnimationFrame(step); } };
-      const im = V.querySelector('img'), go = () => requestAnimationFrame(step); if (im.complete) { go(); } else { im.addEventListener('load', go); im.addEventListener('error', go); }
+      const im = new Image(), go = () => requestAnimationFrame(step); im.src = C.small; if (im.complete) { go(); } else { im.addEventListener('load', go); im.addEventListener('error', go); }
     }
     addEventListener('resize', size);
     const setX = v => { touched = true; x = lim(v, 0, 1); draw(); };

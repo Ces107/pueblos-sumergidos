@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;border:0;background:#fff;cursor:pointer}
 #view.free{touch-action:none}
 #view.edge{cursor:ew-resize}
 #view.drag{cursor:grabbing}
-.sheet{position:absolute;left:0;top:0;width:1600px;transform-origin:0 0;transform:translate(var(--tx,0px),var(--ty,0px)) scale(var(--s,.5))}
+.sheet{background-size:100% 100%;position:absolute;left:0;top:0;width:1600px;transform-origin:0 0;transform:translate(var(--tx,0px),var(--ty,0px)) scale(var(--s,.5))}
 .sheet img,.sheet svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
 .wet{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
 body .wet svg>path,.wet .water{fill:#74bdf8;fill-rule:evenodd;mix-blend-mode:multiply}
