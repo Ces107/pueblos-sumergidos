@@ -166,3 +166,6 @@ footer p{max-width:56em;margin-bottom:8px}
 @media(max-width:760px){:lang(es) #tools{max-width:300px}:lang(es) #show button{padding:0 11px}:lang(es) #km{bottom:calc(var(--bar) + 120px)}}
 .solo .lv{font-weight:650;margin-top:3px}
 @media(max-width:760px){.solo #tools{max-width:252px!important}}
+#plate .is a{color:var(--water);font-weight:680}
+.keep{margin:34px 0 10px}.keep img{width:100%;height:auto;display:block;border:1px solid #ddd}.keep figcaption{font-size:16px;margin-top:8px}
+#plate .is a:empty{display:none}
