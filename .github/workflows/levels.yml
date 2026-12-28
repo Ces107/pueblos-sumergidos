@@ -1,0 +1,34 @@
+name: levels
+
+# Once a week: the Ministry's file of the reservoirs -> levels.json and the lines of the pages that show it (levels.py).
+# The file is renewed at the start of the week, on no fixed hour: it is asked for on three days, and nothing is committed when nothing changed.
+on:
+  schedule:
+    - cron: "23 13 * * 2,3,5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: levels
+
+jobs:
+  levels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install access-parser==0.0.6
+      - run: python levels.py
+      - name: Publish when the level is new
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "Ces107"
+          git config user.email "145301084+Ces107@users.noreply.github.com"
+          git commit -m "Reservoir levels of $(python -c "import json; print(json.load(open('levels.json'))['date'])")"
+          git push
