@@ -63,7 +63,7 @@ def newer(p,S,today):
         break
     if "now" in s:
         t=day(s["now"]["date"])-D.timedelta(365)
-        if "year" not in s or abs((day(s["year"]["date"])-t).days)>20:
+        if "year" not in s or abs((day(s["year"]["date"])-t).days)>40:
             c=days(p,(t-D.timedelta(35)).isoformat(),(t+D.timedelta(35)).isoformat())
             for d in sorted(c,key=lambda d:abs((day(d)-t).days))[:14]:
                 if "year" in s and abs((day(d)-t).days)>=abs((day(s["year"]["date"])-t).days): break
