@@ -77,25 +77,28 @@ def state(p,r):
     lo,hi=p.get("cut",(.1,.9)); return "out" if r["dry"]>=hi else "under" if r["dry"]<=lo else "edge"
 def when(d): return f"{MONTH[int(d[5:7])-1]} {int(d[8:])}, {d[:4]}" if EN else f"{int(d[8:])} de {MONTH[int(d[5:7])-1]}"+f" de {d[:4]}"
 def short(d): return (f"{MONTH[int(d[5:7])-1][:3]} {int(d[8:])}" if EN else f"{int(d[8:])} {MONTH[int(d[5:7])-1][:3]}")+("" if D.date.fromisoformat(d)>D.date.today()-D.timedelta(200) else f" {d[:4]}")
-def line(p,s):
-    """One sentence from the figures: what is seen now, and the last of the other three dates on which it was otherwise."""
+def base(a):
+    """What a state means, in one sentence."""
+    return ({"out":"The water does not reach the ground where the houses stood.","edge":"The water covers part of the ground where the houses stood.","under":"The water covers the ground where the houses stood."} if EN else {"out":"El agua no llega al sitio de las casas.","edge":"El agua cubre una parte del sitio de las casas.","under":"El agua cubre el sitio de las casas."})[a]
+def line(p,s,card=False):
+    """One sentence from the figures: what is seen now, and the last of the other three dates on which it was otherwise. On a card of the list only the second: the first stands once under the heading."""
     a=state(p,s["now"]); o=sorted((s[k]["date"],state(p,s[k])) for k in("year","full","empty") if k in s and state(p,s[k])!=a); b=o[-1][1] if o else ""
     if EN:
         if p.get("high"): return "The houses stood on high ground. The water covers the land around them."
-        t={"out":"The water does not reach the ground where the houses stood.","edge":"The water covers part of the ground where the houses stood.","under":"The water covers the ground where the houses stood."}[a]
-        return t+(f" On {when(o[-1][0])}, "+{"out":"it was out of the water.","edge":"the water covered only part of it." if a=="under" else "the water covered part of it.","under":"the water covered it."}[b] if b else "")
+        return (("" if card else base(a)+" ")+(f"On {when(o[-1][0])}, "+{"out":"it was out of the water.","edge":"the water covered only part of it." if a=="under" else "the water covered part of it.","under":"the water covered it."}[b] if b else "")).strip()
     if p.get("high"): return "Las casas están en alto. El agua cubre las tierras de alrededor."
-    t={"out":"El agua no llega al sitio de las casas.","edge":"El agua cubre una parte del sitio de las casas.","under":"El agua cubre el sitio de las casas."}[a]
-    return t+(f" El {when(o[-1][0])} "+{"out":"estaba fuera del agua.","edge":"el agua cubría solo una parte." if a=="under" else "el agua cubría una parte.","under":"el agua lo cubría."}[b] if b else "")
+    return (("" if card else base(a)+" ")+(f"El {when(o[-1][0])} "+{"out":"estaba fuera del agua.","edge":"el agua cubría solo una parte." if a=="under" else "el agua cubría una parte.","under":"el agua lo cubría."}[b] if b else "")).strip()
+def card(p,s):
+    t=line(p,s,True); return f"<span>{t}</span>" if t else ""
 def renew(S=None):
     S=S or load(SITE/"sat.json"); P={p["id"]:p for p in json.loads((SITE/"sat/places.json").read_text(encoding="utf-8"))}; n=0
     def strip(p,s):
-        T=dict(now="Now",year="A year before",full="With most water",empty="With least water") if EN else dict(now="Ahora",year="Hace un año",full="Con más agua",empty="Con menos agua"); K=[k for k in T if k in s and not (k=="year" and abs((day(s["now"]["date"])-day(s[k]["date"])).days-365)>45) and not (k in("full","empty") and s[k]["date"]==s["now"]["date"])]; return "".join(f'<button data-k="{k}" data-date="{s[k]["date"]}" data-when="{when(s[k]["date"])}" data-short="{short(s[k]["date"])}"><img src="../{p["slug"]}/sat-{k}.webp?{s[k]["date"]}" alt="{p["name"]} {"from the satellite" if EN else "desde el satélite"}, {when(s[k]["date"])}" loading="lazy" width="500" height="{round(p["h"]*500/1600)}"><b>{T[k]}</b><small>{when(s[k]["date"])}</small></button>' for k in K)
+        T=dict(now="Now",year="A year before",full="With more water",empty="With less water") if EN else dict(now="Ahora",year="Hace un año",full="Con más agua",empty="Con menos agua"); K=[k for k in T if k in s and not (k=="year" and abs((day(s["now"]["date"])-day(s[k]["date"])).days-365)>45) and not (k in("full","empty") and (s[k]["date"]==s["now"]["date"] or EN and (s[k]["wet"]-s["now"]["wet"])*(1 if k=="full" else -1)<.03))]; return "".join(f'<button data-k="{k}" data-date="{s[k]["date"]}" data-when="{when(s[k]["date"])}" data-short="{short(s[k]["date"])}"><img src="../{p["slug"]}/sat-{k}.webp?{s[k]["date"]}" alt="{p["name"]} {"from the satellite" if EN else "desde el satélite"}, {when(s[k]["date"])}" loading="lazy" width="500" height="{round(p["h"]*500/1600)}"><b>{T[k]}</b><small>{when(s[k]["date"])}</small></button>' for k in K)
     def rows():
-        R=[(p,S[i],state(p,S[i]["now"])) for i,p in P.items() if i in S and "now" in S[i] and state(p,S[i]["now"])]; h=""
+        R=[(p,S[i],state(p,S[i]["now"])) for i,p in P.items() if i in S and "now" in S[i] and state(p,S[i]["now"]) and not (EN and (D.date.today()-day(S[i]["now"]["date"])).days>60)]; h=""      # the American pictures are renewed by hand: an old one does not say how it is now
         for k,t in STATE.items():
             r=sorted((x for x in R if x[2]==k),key=lambda x:(bool(x[0].get("high")),-(x[1]["now"]["dry"] or 0),x[1]["now"]["wet"]))
-            if r: h+=f'<section class="{k}"><h2>{t} <span>{len(r)}</span></h2>'+"".join(f'<a class="lug" href="../{p["slug"]}/#hoy"><img src="../{p["slug"]}/sat-now.webp?{s["now"]["date"]}" alt="" loading="lazy" width="500" height="{round(p["h"]*500/1600)}"><span><b>{p["name"]}</b><small>{when(s["now"]["date"])}</small><span>{line(p,s)}</span></span></a>' for p,s,_ in r)+"</section>"
+            if r: h+=f'<section class="{k}"><h2>{t} <span>{len(r)}</span></h2><p>{base(k)}</p>'+"".join(f'<a class="lug" href="../{p["slug"]}/#hoy"><img src="../{p["slug"]}/sat-now.webp?{s["now"]["date"]}" alt="" loading="lazy" width="500" height="{round(p["h"]*500/1600)}"><span><b>{p["name"]}{", "+p["st"] if p.get("st") else ""}</b><small>{when(s["now"]["date"])}</small>{card(p,s)}</span></a>' for p,s,_ in r)+"</section>"
         return h
     def put(m):
         k,i=m[1],m[2]
