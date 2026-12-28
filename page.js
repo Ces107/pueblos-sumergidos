@@ -1,6 +1,13 @@
 (() => {
-  // only when the site has a name in the counter (build.py COUNT): the page was opened, the book was opened. No identifier
-  const tell = ev => { const city = document.body.dataset.count; if (city && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: -1 })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
+  // only when the site has a name in the counter (build.py COUNT): the page was opened, the book was opened, and one word for where the visit comes from. No identifier.
+  // Our own browsers open ?nosotros=1 once and stop counting on all of cesio.es
+  const U = new URLSearchParams(location.search), OURS = (() => { try { const q = U.get('nosotros'), k = 'adivina:nosotros'; if (q !== null) { localStorage.setItem(k, q === '0' ? '0' : '1'); } return localStorage.getItem(k) === '1'; } catch (e) { return false; } })();
+  const src = (() => {
+    if (U.has('from')) { return 'press'; } const w = U.get('de'); if (['wa', 'fb', 'tt', 'ig', 'yt', 'g', 'press', 'link'].includes(w)) { return w; }
+    let h = ''; try { h = new URL(document.referrer).hostname; } catch (e) { return 'direct'; }
+    return (Object.entries({ fb: /(^|\.)(facebook\.com|fb\.me)$/, wa: /(^|\.)(whatsapp\.com|wa\.me)$/, tt: /(^|\.)tiktok\.com$/, ig: /(^|\.)instagram\.com$/, yt: /(^|\.)(youtube\.com|youtu\.be)$/, g: /(^|\.)google\.[a-z.]+$/ }).find(e => e[1].test(h)) || ['link'])[0];
+  })();
+  const tell = ev => { const city = document.body.dataset.count; if (city && !OURS && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: -1, src })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
   const $ = i => document.getElementById(i), M = $('map'), solo = /[?&]mapa\b/.test(location.search);
   if (solo) {
     document.documentElement.classList.add('solo');
@@ -83,7 +90,14 @@
   }
   const code = $('code'); if (code) { code.onclick = async () => { const t = $('frame'); t.hidden = false; t.select(); try { await navigator.clipboard.writeText(t.value); code.textContent = code.dataset.done; } catch (e) { /* it is selected: copied by hand */ } }; }
   const S = $('share'); if (S) { S.onclick = async () => { const u = document.querySelector('link[rel=canonical]').href; if (navigator.share) { navigator.share({ title: document.title, url: u }).catch(() => 0); return; } try { await navigator.clipboard.writeText(u); S.textContent = S.dataset.done; } catch (e) { prompt(S.dataset.done, u); } }; }
-  const K = window.BOOK, A = $('book'); if (A && K && K.url) { A.href = K.url; A.hidden = false; A.addEventListener('click', () => tell('book')); }
+  // the book, in the visitor's own Amazon: worked out from the clock of the device, nothing is asked or sent
+  const K = window.BOOK, A = $('book'); if (A && K) {
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone || '', city = z.split('/').pop(), day = Date.now() >= Date.parse(K.others + 'T00:00:00Z');
+    const mine = { Madrid: 'es', Canary: 'es', Ceuta: 'es', Andorra: 'es', London: 'co.uk', Dublin: 'ie', Berlin: 'de', Vienna: 'de', Zurich: 'de', Busingen: 'de', Paris: 'fr', Monaco: 'fr', Brussels: 'com.be', Luxembourg: 'de', Rome: 'it', San_Marino: 'it', Vatican: 'it', Amsterdam: 'nl', Warsaw: 'pl', Stockholm: 'se' }[city] || (/^(America|Pacific|US)\//.test(z) ? 'com' : K.home);
+    const to = e => { const n = (/[A-Z0-9]{10}/.exec(K[e] || '') || [''])[0], s = K.shops[e].split(' '); return n && `https://www.amazon.${day && s.includes(mine) ? mine : K.home}/dp/${n}`; };
+    const all = ['paper', 'hard', 'kindle'].map(e => [e, to(e)]).filter(e => e[1]);
+    if (all.length) { all.concat([['main', all[0][1]]]).forEach(([e, u]) => { const a = A.querySelector(`[data-e=${e}]`); a.href = u; a.hidden = false; a.addEventListener('click', () => tell('book')); }); A.hidden = false; }
+  }
   tell('open');
   // the list: by province or state, or by how full the reservoir is
   const list = $('list'); if (list) {

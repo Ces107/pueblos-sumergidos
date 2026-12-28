@@ -71,7 +71,11 @@ h2{font-size:21px;line-height:1.2;font-weight:780;font-stretch:88%;margin:0 0 8p
 .acts{margin:20px 0 0}
 .acts button{height:48px;padding:0 20px;background:var(--ink);color:#fff;font-weight:650;font-stretch:90%}
 #book{display:flex;gap:16px;align-items:center;margin:34px 0 0;max-width:36em;color:inherit}
-#book img{width:84px;height:auto;flex:none;outline:1px solid #0002}
+#book[hidden],#book a[hidden]{display:none}
+#book img{display:block;width:84px;height:auto;outline:1px solid #0002}
+#book p{margin:0;line-height:1.35}
+#book span{display:flex;flex-wrap:wrap;gap:0 20px}
+#book span a{padding:11px 0;font-weight:650}
 .next{margin-top:42px}
 .next div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 28px}
 .go{display:flex;gap:14px;align-items:center;padding:9px 0;color:inherit;text-decoration:none;line-height:1.25}
