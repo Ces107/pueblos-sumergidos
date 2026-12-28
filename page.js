@@ -24,7 +24,7 @@
       return .62;
     }
     function size() { vw = V.clientWidth; vh = V.clientHeight; draw(); }
-    vw = V.clientWidth; vh = V.clientHeight; cy -= vh * .07 / scale(); draw(); const spot = (C.f[0] * W - cx) * scale() / vw + .5, goal = Math.max(.2, Math.min(start(), spot - .06));
+    vw = V.clientWidth; vh = V.clientHeight; cy -= vh * .07 / scale(); draw(); const spot = (C.f[0] * W - cx) * scale() / vw + .5, goal = Math.max(.2, Math.min(Math.max(start(), ($('now').offsetWidth + 44) / vw), spot - .05));
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) { x = goal; draw(); } else {
       x = 0; draw(); let t0 = 0; const step = t => { t0 = t0 || t; const k = Math.min(1, (t - t0) / 1100); if (touched) { return; } x = goal * (1 - Math.pow(1 - k, 3)); draw(); if (k < 1) { requestAnimationFrame(step); } };
       const im = V.querySelector('img'), go = () => requestAnimationFrame(step); if (im.complete) { go(); } else { im.addEventListener('load', go); im.addEventListener('error', go); }
