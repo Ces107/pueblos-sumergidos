@@ -1,6 +1,8 @@
 name: levels
 
 # Once a week: the Ministry's file of the reservoirs -> levels.json and the lines of the pages that show it (levels.py).
+# Then the newest clear picture of each place from the satellite Sentinel-2 -> sat.json, <place>/agua.json, <place>/sat-*.webp, hoy/ (sat/run.py).
+# When the satellite part fails, the levels are published all the same and each place keeps its old picture with its date.
 # The file is renewed at the start of the week, on no fixed hour: it is asked for on three days, and nothing is committed when nothing changed.
 on:
   schedule:
@@ -16,7 +18,7 @@ concurrency:
 jobs:
   levels:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,11 +26,17 @@ jobs:
           python-version: "3.13"
       - run: pip install access-parser==0.0.6
       - run: python levels.py
-      - name: Publish when the level is new
+      - name: The water seen by the satellite
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          pip install rasterio==1.5.2 numpy==2.5.5 scipy==1.18.1 pillow==13.0.0 contourpy==1.4.0
+          python -B sat/run.py
+      - name: Publish when something is new
         run: |
           git add -A
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git config user.name "Ces107"
           git config user.email "145301084+Ces107@users.noreply.github.com"
-          git commit -m "Reservoir levels of $(python -c "import json; print(json.load(open('levels.json'))['date'])")"
+          git commit -m "Reservoir levels of $(python -c "import json; print(json.load(open('levels.json'))['date'])"), satellite pictures up to $(python -c "import json; print(max([p['now']['date'] for p in json.load(open('sat.json')).values() if 'now' in p] or ['none']))")"
           git push

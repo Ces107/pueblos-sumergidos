@@ -1,7 +1,12 @@
 (() => {
   // only when the site has a name in the counter (build.py COUNT): the page was opened, the book was opened. No identifier
   const tell = ev => { const city = document.body.dataset.count; if (city && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: -1 })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
-  const $ = i => document.getElementById(i), M = $('map');
+  const $ = i => document.getElementById(i), M = $('map'), solo = /[?&]mapa\b/.test(location.search);
+  if (solo) {
+    document.documentElement.classList.add('solo');
+    const n = document.querySelector('#level p b'), e = document.querySelector('#level p span'), q = $('plate');
+    if (n && e && q) { const r = document.createElement('p'); r.className = 'lv'; r.textContent = `${JSON.parse(M.dataset.c).lv} ${n.textContent}, ${e.textContent.split(', ').pop()}`; q.append(r); }
+  }
   if (M) {
     const V = $('view'), W = 1600, C = JSON.parse(M.dataset.c), H = C.h, L = C.t, B = $('bar'), root = M.style;
     let vw = 1, vh = 1, z = 1, cx = C.f[0] * W, cy = C.f[1] * H, x = .3, me = null, touched = false;
@@ -47,9 +52,26 @@
     V.addEventListener('pointerup', off); V.addEventListener('pointercancel', off);
     V.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(Math.exp(-e.deltaY * .01), at(e)); } }, { passive: false });
     $('in').onclick = () => zoom(1.6, [vw / 2, vh / 2]); $('out').onclick = () => zoom(1 / 1.6, [vw / 2, vh / 2]);
-    // what lies on the covered side: the lake drawn on the map, or the photo
-    const ph = V.querySelector('.ph'), show = photo => { if (photo && !ph.src) { ph.src = ph.dataset.src; } M.classList.toggle('photo', photo); $('now').firstElementChild.textContent = photo ? L.photo : L.lake; $('now').lastElementChild.textContent = photo ? L.when : L.full; const s = $('show'); if (s) { s.children[0].setAttribute('aria-pressed', !photo); s.children[1].setAttribute('aria-pressed', photo); } draw(); };
-    if ($('show')) { $('show').children[0].onclick = () => show(false); $('show').children[1].onclick = () => { show(true); if (x < .5) { setX(.62); } }; } else { show(true); }
+    // what lies on the covered side: the lake drawn full, the water of one day, the same day from the satellite, or the photo from a plane
+    const ph = V.querySelector('.ph'), sp = V.querySelector('.sp'), S = $('show') ? [...$('show').children] : [], strip = [...document.querySelectorAll('.shots button')], dir = C.dir || '';
+    let days = null, day = { k: 'now', when: '' };
+    const say2 = (a, b) => { $('now').firstElementChild.textContent = a; $('now').lastElementChild.textContent = b; };
+    const show = mode => { M.classList.remove('photo', 'day', 'sat'); if (mode !== 'lake') { M.classList.add(mode); } M.dataset.mode = mode;
+      if (mode === 'photo' && !ph.src) { ph.src = ph.dataset.src; }
+      if (mode === 'photo') { say2(L.photo, L.when); } else if (mode === 'day') { say2(L.water, day.when); } else if (mode === 'sat') { say2(L.sat, day.when); } else { say2(L.lake, L.full); }
+      S.forEach(e => e.setAttribute('aria-pressed', e.dataset.m === (mode === 'sat' ? 'day' : mode))); strip.forEach(e => e.setAttribute('aria-pressed', mode !== 'lake' && mode !== 'photo' && e.dataset.k === day.k)); draw(); };
+    const water = async () => { days = days || await (await fetch(`${dir}agua.json`, { cache: 'no-cache' })).json(); if (!day.when) { day.when = new Date(days.now.date + 'T12:00').toLocaleDateString(document.documentElement.lang === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); } V.querySelectorAll('.dw path').forEach(p => p.setAttribute('d', days[day.k].d)); return days[day.k]; };
+    const open = async (mode, wide) => { try { if (mode === 'day') { await water(); } if (mode === 'sat') { sp.src = `${dir}sat-${day.k}.webp?${day.when}`; } } catch (e) { return; } show(mode); if (wide && x < .55) { setX(.7); } };
+    S.forEach(e => { e.onclick = () => (e.dataset.m === 'lake' ? show('lake') : open(e.dataset.m, true)); });
+    strip.forEach(e => { e.onclick = () => { day = { k: e.dataset.k, when: e.dataset.when }; const b = S.find(q => q.dataset.m === 'day'); if (b) { b.textContent = e.dataset.short; } open('sat', true); M.scrollIntoView({ block: 'start' }); }; });
+    if (!S.length) { show('photo'); } else if (solo || location.hash === '#hoy') { open('day', false); touched = true; x = .72; draw(); }
+    // the map with the water of that day, 2000 points wide, with its sources written on it
+    const save = $('save'); if (save) { save.onclick = async () => { save.disabled = true; try {
+      const w = 2000, k = w / W, h = Math.round(H * k), foot = 132, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h + foot; const d = await water(), im = V.querySelector('.sheet img'); await im.decode(); await document.fonts.ready;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, w, h + foot); g.drawImage(im, 0, 0, w, h); g.save(); g.scale(k, k); g.beginPath(); g.rect(0, 0, W, H); g.clip(); const q = new Path2D(d.d); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#74bdf8'; g.fill(q, 'evenodd'); g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#0e4a8c'; g.lineWidth = 2.6; g.stroke(q); g.restore();
+      g.fillStyle = '#1b1a18'; g.font = '700 40px Archivo, Arial'; g.fillText(save.dataset.name.replace('#', day.when), 30, h + 56, w - 60); g.font = '400 27px Archivo, Arial'; g.fillText(save.dataset.credit.replace('#', d.date.slice(0, 4)), 30, h + 102, w - 60);
+      const a = document.createElement('a'); a.download = `${save.dataset.file}-${d.date}.jpg`; a.href = URL.createObjectURL(await new Promise(r => { c.toBlob(r, 'image/jpeg', .88); })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+    } catch (e) { /* the button can be pressed again */ } save.disabled = false; }; }
     // where the reader stands: worked out here, sent nowhere
     let hush; const say = t => { $('say').textContent = t; $('say').hidden = false; clearTimeout(hush); hush = setTimeout(() => { $('say').hidden = true; }, 5000); };
     $('here').onclick = () => { if (!navigator.geolocation) { say(L.nogeo); return; } say(L.asking); navigator.geolocation.getCurrentPosition(g => {
@@ -59,6 +81,7 @@
     }, () => say(L.nogeo), { enableHighAccuracy: true, timeout: 15000 }); };
     B.setAttribute('tabindex', 0);
   }
+  const code = $('code'); if (code) { code.onclick = async () => { const t = $('frame'); t.hidden = false; t.select(); try { await navigator.clipboard.writeText(t.value); code.textContent = code.dataset.done; } catch (e) { /* it is selected: copied by hand */ } }; }
   const S = $('share'); if (S) { S.onclick = async () => { const u = document.querySelector('link[rel=canonical]').href; if (navigator.share) { navigator.share({ title: document.title, url: u }).catch(() => 0); return; } try { await navigator.clipboard.writeText(u); S.textContent = S.dataset.done; } catch (e) { prompt(S.dataset.done, u); } }; }
   const K = window.BOOK, A = $('book'); if (A && K && K.url) { A.href = K.url; A.hidden = false; A.addEventListener('click', () => tell('book')); }
   tell('open');
