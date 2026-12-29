@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Página no encontrada</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/pueblos-sumergidos/icon.svg" type="image/svg+xml">
+<style>*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}.wait main{visibility:hidden}h1{text-wrap:balance}
+#q{font:inherit;font-size:18px;color:inherit;flex:1;width:100%;min-width:0;height:100%;border:0;outline:0;background:none;-webkit-appearance:none;appearance:none}#box svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+@font-face{font-family:Archivo;src:url(/pueblos-sumergidos/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+body{background:#fff;color:#1b1a18;font:17px/1.5 Archivo,"Arial Narrow",Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:clamp(24px,8vh,80px) 20px 40px}
+h1{font-size:clamp(29px,7vw,46px);line-height:1.03;font-weight:800;font-stretch:80%;letter-spacing:-.01em}
+#box{display:flex;align-items:center;gap:10px;border:2px solid #1b1a18;padding:0 14px;height:56px;margin-top:22px}#box:focus-within{border-color:#1f6fb2}#q::placeholder{color:#56524b;opacity:1}
+#ask,#none{margin-top:16px}#hits{margin-top:8px}.hit b{font-weight:720;font-stretch:90%}.hit span{color:#56524b}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:24px}nav a{color:#0e4a8c;padding:10px 0;text-underline-offset:3px}:focus-visible{outline:3px solid #d3402b;outline-offset:2px}
+.hit{display:block;padding:10px 14px;min-height:54px;border-bottom:1px solid #bbb;color:inherit;text-decoration:none}.hit b{display:block;font-size:18px;line-height:1.2}.hit span{font-size:15px}.hit:hover,.hit:focus-visible{background:#eee6d2}</style>
+<script>(function () {
+const flat = (s) => String(s).replace(/['’.]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), bare = (k) => k.replace(/^(?:el|la|los|las|old|the|lake|embalse(?: de| del)?) (?:el |la )?/, '');
+const far = (a, b) => { let k, l = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) { n[j] = Math.min(l[j] + 1, n[j - 1] + 1, l[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) n[j] = Math.min(n[j], k[j - 2] + 1); } k = l; l = n; } return l[b.length]; };
+let L = [];
+const row = (x) => [x.name, x.lake + ', ' + x.land, '/pueblos-sumergidos/' + x.to];
+const has = (x, k) => [x.name, x.lake, x.land, x.to].some((n) => (' ' + flat(n)).includes(' ' + k));
+function like(text) {
+  const k = flat(text), b = bare(k), l = k ? L.filter((x) => has(x, k)) : [];
+  if (l.length || b.length < 4) return l.map(row);
+  const m = L.filter((x) => has(x, b));
+  return (m.length ? m : L.filter((x) => [x.name, x.lake].some((n) => far(bare(flat(n)), b) <= (b.length > 7 ? 2 : 1)))).map(row);
+}
+const SITE = { home: '/pueblos-sumergidos/', like: async (text) => like(text), find: async (text) => like(text),
+  async ready() {
+    const r = await fetch('/pueblos-sumergidos/'); if (!r.ok) throw new Error('list');
+    L = [...new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('#list a.go')].map((a) => ({ name: a.querySelector('b').textContent, lake: a.querySelector('small').textContent, land: a.dataset.g, to: a.getAttribute('href') }));
+  },
+  async exact(text) {
+    const k = flat(text), l = [(x) => flat(x.name) === k || flat(x.to) === k, (x) => bare(flat(x.name)) === bare(k)].map((f) => L.filter(f)).find((x) => x.length) || [];
+    return l.length === 1 ? { go: '/pueblos-sumergidos/' + l[0].to } : { rows: l.map(row) };
+  } };
+const $ = (id) => document.getElementById(id), root = document.documentElement;
+const undo = (s) => { let t = s; for (let i = 0; i < 2 && /%[0-9a-f]{2}/i.test(t); i++) { try { t = decodeURIComponent(t); } catch (e) { t = t.replace(/%([0-9a-f]{2})/gi, (m, x) => String.fromCharCode(parseInt(x, 16))); } } return t; };
+const raw = (location.pathname.toLowerCase().startsWith(SITE.home) ? location.pathname.slice(SITE.home.length) : location.pathname.slice(1)).split('/').filter(Boolean);
+const parts = raw.map((s) => undo(s).replace(/\.(?:html?|php|aspx?)$/i, '').replace(/[-_+\s]+/g, ' ').trim().slice(0, 60)).filter((s) => s && !/^(?:index|404)$/i.test(s));
+let typed = 0;
+
+function leave(to) {
+  const u = new URL(to, location.origin);
+  if (typed || u.pathname === location.pathname) return false;
+  new URLSearchParams(location.search).forEach((v, k) => { if (!u.searchParams.has(k)) u.searchParams.set(k, v); });
+  if (!u.hash) u.hash = location.hash;
+  location.replace(u.href);
+  return true;
+}
+function draw(rows, none) {
+  $('hits').replaceChildren(...rows.slice(0, 8).map(([name, under, to]) => {
+    const a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span');
+    a.className = 'hit'; a.href = to; b.textContent = name; s.textContent = under; a.append(b, s);
+    return a;
+  }));
+  $('none').hidden = !none || rows.length > 0;
+}
+const show = () => root.classList.remove('wait');
+async function start() {
+  await SITE.ready();
+  $('box').hidden = false;
+  let rows = [];
+  for (let i = parts.length - 1; i >= 0 && !rows.length; i--) {
+    const r = await SITE.exact(parts[i], parts, i) || {};
+    if (r.go && leave(r.go)) return;
+    if (i === parts.length - 1) rows = r.rows || [];
+  }
+  const last = parts[parts.length - 1] || '';
+  if (!rows.length && last) rows = await SITE.like(last);
+  if (rows.length && !typed) { $('q').value = last.charAt(0).toUpperCase() + last.slice(1); $('ask').hidden = false; draw(rows); }
+  show();
+}
+root.classList.add('wait');
+setTimeout(show, 1500);
+document.addEventListener('DOMContentLoaded', () => {
+  $('q').addEventListener('input', async () => {
+    const n = ++typed, t = $('q').value.trim(), rows = t ? await SITE.find(t).catch(() => []) : [];
+    if (n === typed) { $('ask').hidden = true; draw(rows, t.length > 0); }
+  });
+  $('q').addEventListener('keydown', (e) => { const a = $('hits').querySelector('a'); if (e.key === 'Enter' && a) a.click(); });
+  start().catch(show);
+});
+})();</script>
+</head><body><main>
+<h1>No hay ninguna página con esa dirección.</h1>
+<label id="box" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="q" type="search" placeholder="Escribe un pueblo o un embalse" aria-label="Escribe un pueblo o un embalse" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"></label>
+<p id="ask" hidden>¿Buscabas uno de estos lugares?</p><p id="none" role="status" hidden>No encontramos ese nombre.</p><div id="hits"></div>
+<nav><a href="/pueblos-sumergidos/">Ir a la portada</a><a href="/pueblos-sumergidos/#list">Ver todos los pueblos</a></nav>
+</main></body></html>
