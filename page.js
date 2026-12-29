@@ -9,7 +9,7 @@
     let h = ''; try { h = new URL(document.referrer).hostname; } catch (e) { return 'direct'; }
     return (Object.entries({ fb: /(^|\.)(facebook\.com|fb\.me)$/, wa: /(^|\.)(whatsapp\.com|wa\.me)$/, tt: /(^|\.)tiktok\.com$/, ig: /(^|\.)instagram\.com$/, yt: /(^|\.)(youtube\.com|youtu\.be)$/, g: /(^|\.)google\.[a-z.]+$/ }).find(e => e[1].test(h)) || ['link'])[0];
   })();
-  const tell = ev => { const city = document.body.dataset.count; if (city && !OURS && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: PAPERS.indexOf(U.get('from')) + 1 || -1, src })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
+  const tell = (ev, how) => { const city = document.body.dataset.count; if (city && !OURS && location.hostname === 'cesio.es') { try { navigator.sendBeacon('https://gamekit-api.onrender.com/v1/city/web', new Blob([JSON.stringify({ ev, city, block: PAPERS.indexOf(U.get('from')) + 1 || -1, src, how })], { type: 'text/plain' })); } catch (e) { /* not counted */ } } };
   const $ = i => document.getElementById(i), M = $('map'), solo = /[?&]mapa\b/.test(location.search);
   if (solo) {
     document.documentElement.classList.add('solo');
@@ -98,7 +98,17 @@
     const mine = { Madrid: 'es', Canary: 'es', Ceuta: 'es', Andorra: 'es', London: 'co.uk', Dublin: 'ie', Berlin: 'de', Vienna: 'de', Zurich: 'de', Busingen: 'de', Paris: 'fr', Monaco: 'fr', Brussels: 'com.be', Luxembourg: 'de', Rome: 'it', San_Marino: 'it', Vatican: 'it', Amsterdam: 'nl', Warsaw: 'pl', Stockholm: 'se' }[city] || (/^(America|Pacific|US)\//.test(z) ? 'com' : K.home);
     const to = e => { const n = (/[A-Z0-9]{10}/.exec(K[e] || '') || [''])[0], s = K.shops[e].split(' '); return n && `https://www.amazon.${day && s.includes(mine) ? mine : K.home}/dp/${n}`; };
     const all = ['paper', 'hard', 'kindle'].map(e => [e, to(e)]).filter(e => e[1]);
-    if (all.length) { all.concat([['main', all[0][1]]]).forEach(([e, u]) => { const a = A.querySelector(`[data-e=${e}]`); a.href = u; a.hidden = false; a.addEventListener('click', () => tell('book')); }); A.hidden = false; }
+    if (all.length) { all.concat([['main', all[0][1]]]).forEach(([e, u]) => { const a = A.querySelector(`[data-e=${e}]`); a.href = u; a.hidden = false; a.addEventListener('click', () => tell('book')); }); A.hidden = false; gift(); }
+  }
+  // beside the book, never without it: a sheet to give today while the book is on its way (hoja.js, read when it is asked for; it is made here and sent nowhere)
+  function gift() {
+    const m = M && JSON.parse(M.dataset.c); if (!m || m.dir || solo || document.documentElement.lang !== 'es') { return; }
+    const box = document.createElement('div'), b = document.createElement('button'), name = document.querySelector('#plate h1').textContent.trim(), big = m.small.replace('-s.webp', '.webp');
+    box.className = 'acts'; b.type = 'button'; b.textContent = 'Hoja para regalarlo ya'; box.append(b); A.after(box);
+    const load = (e, u) => new Promise((ok, no) => { e.onload = () => ok(e); e.onerror = no; e.src = u; });
+    const draw = async () => { const img = await load(new Image(), big), font = 'Archivo, Arial, sans-serif'; await Promise.all(['400', '650', '800'].map(w => document.fonts.load(`${w} 60px Archivo`)));
+      return window.Hoja.map({ img, name, year: big.match(/\d{4}/)[0], at: m.f, font, credit: 'Mapa: Instituto Geográfico Nacional, CC BY 4.0 ign.es, recortado. cesio.es/pueblos-sumergidos' }); };
+    b.onclick = async () => { b.disabled = true; try { if (!window.Hoja) { const s = document.createElement('script'), up = load(s, '../hoja.js'); document.head.append(s); await up; } const h = document.createElement('div'); box.after(h); await window.Hoja.panel(h, { draw, file: `hoja-${location.pathname.split('/').filter(Boolean).pop()}`, done: () => tell('print', 'gift') }); box.hidden = true; } catch (e) { b.disabled = false; } };
   }
   tell('open');
   // the list: by province or state, or by how full the reservoir is
